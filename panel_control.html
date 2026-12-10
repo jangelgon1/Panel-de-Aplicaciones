@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DI v20 - Panel de Control de Equipos y Aplicaciones</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-hover: #334155;
+      --border: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --danger: #ef4444;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --card-bg: #0f172a;
+    }
+
+    body.light-theme {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-hover: #e2e8f0;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --card-bg: #f8fafc;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; transition: background 0.2s, color 0.2s; }
+    .container { max-width: 1280px; margin: 0 auto; }
+
+    /* Cabecera */
+    header {
+      background: var(--surface);
+      padding: 16px 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo-badge {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 800;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 1rem;
+      letter-spacing: 0.5px;
+    }
+    .brand h1 { font-size: 1.3rem; color: var(--text); }
+    .brand p { font-size: 0.82rem; color: var(--text-muted); }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-box span { position: absolute; left: 10px; font-size: 0.9rem; pointer-events: none; }
+    .search-box input {
+      padding: 7px 12px 7px 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.88rem;
+      width: 200px;
+    }
+
+    /* Botones */
+    button {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.86rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    button:hover { background: var(--surface-hover); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover { background: var(--accent-hover); }
+    button.danger { background: rgba(239, 68, 68, 0.15); border-color: var(--danger); color: #ef4444; }
+    button.danger:hover { background: var(--danger); color: #fff; }
+    button.admin-active { background: rgba(16, 185, 129, 0.15); border-color: var(--success); color: var(--success); font-weight: 600; }
+    button.admin-locked { background: rgba(245, 158, 11, 0.15); border-color: var(--warning); color: var(--warning); font-weight: 600; }
+
+    /* Control de seguridad Modo Admin */
+    body:not(.is-admin) .admin-only { display: none !important; }
+
+    /* Barra de estado global de ping */
+    .status-summary-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.84rem;
+    }
+    .status-counters { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+    .counter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot.online { background: var(--success); box-shadow: 0 0 8px var(--success); }
+    .dot.offline { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+    .dot.checking { background: var(--warning); animation: pulse 1s infinite; }
+    .dot.na { background: var(--text-muted); }
+
+    .interval-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-muted);
+    }
+    .interval-input {
+      width: 64px;
+      padding: 3px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 600;
+      text-align: center;
+    }
+    .interval-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    /* Barra de herramientas Admin e Índice de Iconos */
+    .admin-panel-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .toolbar-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .index-status-bar {
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .badge-status {
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* Pantallas y Departamentos Desplegables */
+    .screen-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+    .screen-header {
+      background: rgba(37, 99, 235, 0.08);
+      padding: 13px 18px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .dept-block { border-bottom: 1px solid var(--border); }
+    .dept-block:last-child { border-bottom: none; }
+    .dept-header {
+      padding: 11px 18px;
+      background: rgba(148, 163, 184, 0.07);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      user-select: none;
+    }
+    .dept-header:hover { background: rgba(148, 163, 184, 0.14); }
+    .dept-content {
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+      gap: 14px;
+    }
+    .dept-content.collapsed { display: none; }
+
+    /* Tarjetas de Aplicación / Servicio */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.15s, border-color 0.15s;
+      position: relative;
+    }
+    .card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .card.is-offline { border-left: 3px solid var(--danger); }
+    .card.is-online { border-left: 3px solid var(--success); }
+
+    .card-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .card-top { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; flex: 1; min-width: 0; }
+    .card-icon-wrap {
+      width: 44px;
+      height: 44px;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+      font-size: 1.5rem;
+    }
+    .card-icon-wrap img { width: 30px; height: 30px; object-fit: contain; }
+    .card-title { font-weight: 600; font-size: 0.98rem; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; align-items: center; }
+    .card-proto {
+      font-size: 0.68rem;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.7rem;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-weight: 600;
+    }
+    .status-badge.online { color: var(--success); border-color: rgba(16, 185, 129, 0.4); }
+    .status-badge.offline { color: var(--danger); border-color: rgba(239, 68, 68, 0.4); }
+    .status-badge.checking { color: var(--warning); }
+    .status-badge.na { color: var(--text-muted); }
+
+    .btn-recheck {
+      padding: 4px 7px;
+      font-size: 0.78rem;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .card-desc { font-size: 0.82rem; color: var(--text-muted); margin-top: 8px; }
+    .card-actions {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+    .card-actions button { padding: 4px 8px; font-size: 0.76rem; }
+
+    /* Modales */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      color: var(--text);
+    }
+    .modal h2 { margin-bottom: 14px; font-size: 1.2rem; }
+    .form-group { margin-bottom: 13px; }
+    .form-group label { display: block; font-size: 0.84rem; margin-bottom: 5px; color: var(--text-muted); font-weight: 500; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+    .icon-preview-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-top: 8px;
+    }
+    .icon-preview-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 1.5rem;
+    }
+    .icon-preview-box img { width: 32px; height: 32px; object-fit: contain; }
+    .icon-suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      max-height: 110px;
+      overflow-y: auto;
+    }
+    .icon-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .icon-chip:hover { border-color: var(--accent); }
+    .icon-chip img { width: 16px; height: 16px; }
+    .protocol-help {
+      background: var(--bg);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+      border: 1px solid var(--border);
+    }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+    .error-msg { color: #ef4444; font-size: 0.82rem; margin-top: 5px; display: none; }
+    .inline-row { display: flex; gap: 8px; align-items: center; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- CABECERA -->
+  <header>
+    <div class="brand">
+      <div class="logo-badge">DI v20</div>
+      <div>
+        <h1>Panel de Control de Equipos y Aplicaciones</h1>
+        <p>Pantallas, Departamentos, Dashboard Icons, Monitor Online/Offline y Modo Admin</p>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <div class="search-box">
+        <span>🔍</span>
+        <input type="text" id="globalSearch" placeholder="Buscar equipo o app..." oninput="renderDashboard()">
+      </div>
+      <button id="btnCheckAll" onclick="checkAllStatuses()" title="Comprobar disponibilidad de todos los equipos">🩺 Comprobar Estado</button>
+      <button onclick="toggleAllDepts()" title="Plegar o desplegar todos los departamentos">↕ Plegar/Desplegar</button>
+      <button onclick="toggleTheme()" title="Cambiar tema claro/oscuro">🌓 Tema</button>
+      <input type="color" id="accentPicker" value="#2563eb" onchange="changeAccent(this.value)" title="Color principal" style="width:34px; height:34px; border:none; background:none; cursor:pointer;">
+      <button id="btnAdminToggle" class="admin-locked" onclick="handleAdminButton()">🔒 Modo Admin</button>
+    </div>
+  </header>
+
+  <!-- BARRA DE MONITORIZACIÓN ONLINE/OFFLINE -->
+  <div class="status-summary-bar">
+    <div class="status-counters">
+      <span style="color:var(--text-muted); font-weight:600;">Monitor de Estado:</span>
+      <span class="counter-pill"><span class="dot online"></span> Online: <span id="countOnline">0</span></span>
+      <span class="counter-pill"><span class="dot offline"></span> Offline: <span id="countOffline">0</span></span>
+      <span class="counter-pill"><span class="dot na"></span> Sin sonda HTTP: <span id="countNa">0</span></span>
+    </div>
+    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+      <div class="interval-control">
+        <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+          <input type="checkbox" id="autoPingToggle" onchange="toggleAutoPing(this.checked)">
+          Auto-comprobar cada
+        </label>
+        <input type="number" id="pingIntervalInput" class="interval-input" min="5" max="3600" value="60" onchange="updatePingInterval(this.value)" title="Intervalo en segundos (mínimo 5s)">
+        <span>s</span>
+      </div>
+      <span id="lastCheckTime" style="color:var(--text-muted); font-size:0.78rem;">Última revisión: pendiente</span>
+    </div>
+  </div>
+
+  <!-- BARRA DE ADMINISTRACIÓN Y DESCARGA DE ICONOS -->
+  <div class="admin-panel-bar admin-only">
+    <div class="toolbar-row">
+      <div class="toolbar-group">
+        <button class="primary" onclick="openAppModal()">+ Aplicación / Acceso</button>
+        <button onclick="openScreensModal()">🗂 Pantallas</button>
+        <button onclick="openDeptsModal()">🏢 Departamentos</button>
+        <button onclick="openModal('modalSecurity')">🔑 Clave Admin</button>
+      </div>
+      <div class="toolbar-group">
+        <button onclick="exportPanel()">📤 Exportar Panel</button>
+        <button onclick="document.getElementById('importPanelFile').click()">📥 Importar Panel</button>
+        <input type="file" id="importPanelFile" accept=".json" style="display:none" onchange="importPanel(event)">
+      </div>
+    </div>
+
+    <div class="index-status-bar">
+      <div>
+        Índice iconos: <span id="iconIndexStatus" class="badge-status">sin cargar</span>
+      </div>
+      <div class="toolbar-group">
+        <button onclick="syncDashboardIcons()">🔄 Sincronizar Índice</button>
+        <button onclick="exportIconIndex()">💾 Exportar Índice JSON</button>
+        <button onclick="document.getElementById('importIconFile').click()">📂 Importar Índice JSON</button>
+        <input type="file" id="importIconFile" accept=".json" style="display:none" onchange="importIconIndex(event)">
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <div id="dashboard"></div>
+</div>
+
+<!-- MODAL: LOGIN ADMIN -->
+<div class="modal-backdrop" id="modalLogin">
+  <div class="modal">
+    <h2>🔒 Acceso Modo Admin</h2>
+    <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:14px;">
+      Introduce la clave de administrador para gestionar pantallas, departamentos, aplicaciones e iconos.<br>
+      <em>(Clave inicial por defecto: <strong>admin1234</strong>)</em>
+    </p>
+    <div class="form-group">
+      <label for="loginPassword">Clave de Administrador</label>
+      <input type="password" id="loginPassword" placeholder="Contraseña..." onkeyup="if(event.key==='Enter') verifyAdminLogin()">
+      <div class="error-msg" id="loginError">Clave incorrecta. Inténtalo de nuevo.</div>
+    </div>
+    <div class="modal-footer">
+      <button onclick="closeModal('modalLogin')">Cancelar</button>
+      <button class="primary" onclick="verifyAdminLogin()">Desbloquear</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CLAVE ADMIN Y SEGURIDAD -->
+<div class="modal-backdrop" id="modalSecurity">
+  <div class="modal">
+    <h2>🔑 Seguridad y Clave Admin</h2>
+    <div class="form-group">
+      <label for="currentAdminPass">Clave Actual *</label>
+      <input type="password" id="currentAdminPass" placeholder="Introduce tu clave actual">
+    </div>
+    <div class="form-group">
+      <label for="newAdminPass">Nueva Clave Admin (mín. 4 caracteres)</label>
+      <input type="password" id="newAdminPass" placeholder="Nueva clave">
+    </div>
+    <div class="form-group">
+      <label for="confirmAdminPass">Confirmar Nueva Clave</label>
+      <input type="password" id="confirmAdminPass" placeholder="Repite la nueva clave">
+      <div class="error-msg" id="secError">Verifica la clave actual o asegúrate de que las nuevas coincidan.</div>
+    </div>
+    <div class="form-group" style="margin-top:14px;">
+      <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text);">
+        <input type="checkbox" id="autoLockCheck" style="width:auto;">
+        Bloquear sesión Admin automáticamente al recargar la página
+      </label>
+    </div>
+    <div class="modal-footer">
+      <button onclick="closeModal('modalSecurity')">Cancelar</button>
+      <button class="primary" onclick="saveSecuritySettings()">Guardar Seguridad</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: NUEVA / EDITAR APLICACIÓN -->
+<div class="modal-backdrop" id="modalApp">
+  <div class="modal">
+    <h2 id="appModalTitle">Nueva Aplicación / Acceso</h2>
+    <input type="hidden" id="editAppId">
+
+    <div class="form-group">
+      <label for="appName">Nombre de la aplicación / equipo *</label>
+      <input type="text" id="appName" placeholder="Ej: Proxmox, Synology, Router, Portainer..." oninput="autoDetectIcon()">
+    </div>
+
+    <div class="form-group">
+      <label for="appScreen">Pantalla (Screen) *</label>
+      <select id="appScreen" onchange="updateDeptSelect()"></select>
+    </div>
+
+    <div class="form-group">
+      <label for="appDept">Departamento *</label>
+      <select id="appDept"></select>
+    </div>
+
+    <div class="form-group">
+      <label for="appUrl">URL de acceso *</label>
+      <input type="text" id="appUrl" placeholder="https://192.168.1.10 o ssh://admin@192.168.1.10">
+      <div class="protocol-help">
+        <strong>Protocolos permitidos:</strong> http://, https://, ssh://, rdp://, vnc://, receiver://, citrix://, ftp://, ftps://, sftp://, scp://
+      </div>
+      <div class="error-msg" id="appError">Completa los campos obligatorios e introduce una URL con un protocolo permitido.</div>
+    </div>
+
+    <div class="form-group">
+      <label for="appHealthUrl">URL de comprobación HTTP opcional (para SSH, RDP, VNC...)</label>
+      <input type="text" id="appHealthUrl" placeholder="Ej: http://192.168.1.10:8080 (déjalo vacío si la URL principal ya es http/https)">
+      <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">
+        Los navegadores solo pueden hacer ping HTTP/HTTPS. Si el acceso es por SSH o RDP, indica aquí una URL web del mismo servidor para monitorizarlo.
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="appIconInput">Icono (Dashboard Icons slug, URL personalizada o Emoji)</label>
+      <div class="inline-row">
+        <input type="text" id="appIconInput" placeholder="Ej: proxmox, synology, docker, https://... o 🖥️" oninput="updateIconPreview()">
+        <button type="button" onclick="autoDetectIcon(true)" title="Detectar icono por nombre">Auto</button>
+        <button type="button" onclick="syncDashboardIcons()" title="Actualizar índice desde GitHub">🔄 Actualizar índice</button>
+      </div>
+      <div class="icon-preview-row">
+        <div class="icon-preview-box" id="appIconPreview">🖥️</div>
+        <div style="font-size:0.78rem; color:var(--text-muted);">
+          Escribe un slug de <strong>Dashboard Icons</strong> (ej. <code>portainer</code>, <code>grafana</code>, <code>truenas</code>), una URL de imagen o un emoji.
+        </div>
+      </div>
+      <div class="icon-suggestions" id="iconSuggestions"></div>
+    </div>
+
+    <div class="form-group">
+      <label for="appDesc">Descripción breve</label>
+      <textarea id="appDesc" rows="2" placeholder="Notas, puerto o credenciales orientativas..."></textarea>
+    </div>
+
+    <div class="modal-footer">
+      <button onclick="closeModal('modalApp')">Cancelar</button>
+      <button class="primary" onclick="saveApp()">Guardar Aplicación</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: GESTIONAR PANTALLAS -->
+<div class="modal-backdrop" id="modalScreens">
+  <div class="modal">
+    <h2>🗂 Gestionar Pantallas (Screens)</h2>
+    <div class="form-group inline-row">
+      <input type="text" id="newScreenIcon" value="🖥️" style="width:60px; text-align:center;">
+      <input type="text" id="newScreenName" placeholder="Nueva Pantalla (ej: Oficina Central)">
+      <button class="primary" onclick="addScreen()">Añadir</button>
+    </div>
+    <div id="screensList" style="margin-top:12px;"></div>
+    <div class="modal-footer">
+      <button onclick="closeModal('modalScreens')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: GESTIONAR DEPARTAMENTOS -->
+<div class="modal-backdrop" id="modalDepts">
+  <div class="modal">
+    <h2>🏢 Gestionar Departamentos</h2>
+    <div class="form-group">
+      <label for="deptScreenSelect">Pantalla</label>
+      <select id="deptScreenSelect" onchange="renderDeptsList()"></select>
+    </div>
+    <div class="form-group inline-row">
+      <input type="text" id="newDeptName" placeholder="Nuevo Departamento (ej: Sistemas)">
+      <button class="primary" onclick="addDept()">Añadir</button>
+    </div>
+    <div id="deptsList" style="margin-top:12px;"></div>
+    <div class="modal-footer">
+      <button onclick="closeModal('modalDepts')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const CDN_BASE = 'https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/';
+  const TREE_API = 'https://api.github.com/repos/walkxcode/dashboard-icons/git/trees/main?recursive=1';
+
+  const ALLOWED_PROTOCOLS = [
+    'http://', 'https://',
+    'ssh://', 'rdp://', 'vnc://', 'receiver://', 'citrix://',
+    'ftp://', 'ftps://', 'sftp://', 'scp://'
+  ];
+
+  // Índice de iconos descargado/cacheado
+  let iconIndex = JSON.parse(localStorage.getItem('di_icon_index_v20')) ||
+                    JSON.parse(localStorage.getItem('di_icon_index_v19')) ||
+                    JSON.parse(localStorage.getItem('di_icon_index_v18')) || [];
+
+  // Estado principal del panel (hereda datos de versiones anteriores si existen)
+  let state = JSON.parse(localStorage.getItem('di_panel_v20')) ||
+              JSON.parse(localStorage.getItem('di_panel_v19')) ||
+              JSON.parse(localStorage.getItem('di_panel_v18')) || {
+    theme: 'dark',
+    accent: '#2563eb',
+    autoPing: true,
+    pingIntervalSec: 60,
+    security: {
+      passwordHash: btoa('admin1234'),
+      autoLock: true
+    },
+    screens: [
+      { id: 'scr_1', icon: '🖥️', name: 'Infraestructura Principal' }
+    ],
+    departments: [
+      { id: 'dep_1', screenId: 'scr_1', name: 'Servidores y Virtualización', collapsed: false },
+      { id: 'dep_2', screenId: 'scr_1', name: 'Redes y Almacenamiento', collapsed: false }
+    ],
+    items: [
+      {
+        id: 'app_1',
+        screenId: 'scr_1',
+        deptId: 'dep_1',
+        name: 'Proxmox VE',
+        url: 'https://192.168.1.100:8006',
+        healthUrl: '',
+        icon: 'proxmox',
+        desc: 'Cluster principal de virtualización'
+      },
+      {
+        id: 'app_2',
+        screenId: 'scr_1',
+        deptId: 'dep_2',
+        name: 'Synology NAS',
+        url: 'https://192.168.1.50:5001',
+        healthUrl: '',
+        icon: 'synology',
+        desc: 'Almacenamiento y copias de seguridad'
+      }
+    ]
+  };
+
+  if (!state.pingIntervalSec || state.pingIntervalSec < 5) {
+    state.pingIntervalSec = 60;
+  }
+
+  let statusMap = {};
+  let autoPingInterval = null;
+  let isAdmin = false;
+  let allCollapsed = false;
+
+  function saveState() {
+    localStorage.setItem('di_panel_v20', JSON.stringify(state));
+  }
+
+  // --- MONITOR DE ESTADO ONLINE / OFFLINE ---
+  function getProbeUrl(item) {
+    const custom = (item.healthUrl || '').trim();
+    if (custom.startsWith('http://') || custom.startsWith('https://')) {
+      return custom;
+    }
+    const main = (item.url || '').trim();
+    if (main.startsWith('http://') || main.startsWith('https://')) {
+      return main;
+    }
+    return null;
+  }
+
+  async function probeSingleItem(item, timeoutMs = 4500) {
+    const probeUrl = getProbeUrl(item);
+    if (!probeUrl) {
+      statusMap[item.id] = { status: 'na', latency: null };
+      updateStatusCounters();
+      return;
+    }
+
+    statusMap[item.id] = { status: 'checking', latency: null };
+    updateCardStatusUI(item.id);
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const start = performance.now();
+
+    try {
+      const separator = probeUrl.includes('?') ? '&' : '?';
+      const target = `${probeUrl}${separator}_hc=${Date.now()}`;
+      await fetch(target, {
+        mode: 'no-cors',
+        cache: 'no-store',
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+      const latency = Math.round(performance.now() - start);
+      statusMap[item.id] = { status: 'online', latency };
+    } catch (err) {
+      clearTimeout(timer);
+      statusMap[item.id] = { status: 'offline', latency: null };
+    }
+
+    updateCardStatusUI(item.id);
+    updateStatusCounters();
+  }
+
+  async function checkSingleItem(id) {
+    const item = state.items.find(i => i.id === id);
+    if (item) {
+      await probeSingleItem(item);
+    }
+  }
+
+  async function checkAllStatuses() {
+    const btn = document.getElementById('btnCheckAll');
+    if (btn) btn.disabled = true;
+
+    await Promise.all(state.items.map(item => probeSingleItem(item)));
+
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    document.getElementById('lastCheckTime').textContent = `Última revisión: ${timeStr}`;
+    if (btn) btn.disabled = false;
+  }
+
+  function updateCardStatusUI(id) {
+    const card = document.getElementById(`card_${id}`);
+    const badge = document.getElementById(`status_${id}`);
+    if (!card || !badge) return;
+
+    const info = statusMap[id] || { status: 'checking', latency: null };
+    card.classList.remove('is-online', 'is-offline');
+
+    if (info.status === 'online') {
+      card.classList.add('is-online');
+      badge.className = 'status-badge online';
+      badge.innerHTML = `<span class="dot online"></span> Online${info.latency !== null ? ` (${info.latency} ms)` : ''}`;
+    } else if (info.status === 'offline') {
+      card.classList.add('is-offline');
+      badge.className = 'status-badge offline';
+      badge.innerHTML = `<span class="dot offline"></span> Offline`;
+    } else if (info.status === 'checking') {
+      badge.className = 'status-badge checking';
+      badge.innerHTML = `<span class="dot checking"></span> Comprobando...`;
+    } else {
+      badge.className = 'status-badge na';
+      badge.innerHTML = `<span class="dot na"></span> Sin sonda HTTP`;
+    }
+  }
+
+  function updateStatusCounters() {
+    let online = 0, offline = 0, na = 0;
+    state.items.forEach(item => {
+      const st = (statusMap[item.id] || {}).status;
+      if (st === 'online') online++;
+      else if (st === 'offline') offline++;
+      else if (st === 'na') na++;
+    });
+    document.getElementById('countOnline').textContent = online;
+    document.getElementById('countOffline').textContent = offline;
+    document.getElementById('countNa').textContent = na;
+  }
+
+  function restartAutoPingTimer() {
+    if (autoPingInterval) {
+      clearInterval(autoPingInterval);
+      autoPingInterval = null;
+    }
+    if (state.autoPing !== false) {
+      const ms = (state.pingIntervalSec || 60) * 1000;
+      autoPingInterval = setInterval(checkAllStatuses, ms);
+    }
+  }
+
+  function toggleAutoPing(enabled) {
+    state.autoPing = enabled;
+    saveState();
+    restartAutoPingTimer();
+  }
+
+  function updatePingInterval(rawVal) {
+    let sec = parseInt(rawVal, 10);
+    if (isNaN(sec) || sec < 5) sec = 5;
+    if (sec > 3600) sec = 3600;
+    state.pingIntervalSec = sec;
+    document.getElementById('pingIntervalInput').value = sec;
+    saveState();
+    restartAutoPingTimer();
+  }
+
+  // --- TEMA Y APARIENCIA ---
+  function applyAppearance() {
+    if (state.theme === 'light') {
+      document.body.classList.add('light-theme');
+    } else {
+      document.body.classList.remove('light-theme');
+    }
+    document.documentElement.style.setProperty('--accent', state.accent || '#2563eb');
+    document.getElementById('accentPicker').value = state.accent || '#2563eb';
+    document.getElementById('autoPingToggle').checked = state.autoPing !== false;
+    document.getElementById('pingIntervalInput').value = state.pingIntervalSec || 60;
+  }
+
+  function toggleTheme() {
+    state.theme = state.theme === 'light' ? 'dark' : 'light';
+    saveState();
+    applyAppearance();
+  }
+
+  function changeAccent(color) {
+    state.accent = color;
+    saveState();
+    applyAppearance();
+  }
+
+  // --- SEGURIDAD Y MODO ADMIN ---
+  function initSecurity() {
+    if (!state.security.autoLock && sessionStorage.getItem('di_admin_unlocked') === 'true') {
+      setAdminMode(true);
+    } else {
+      setAdminMode(false);
+    }
+  }
+
+  function setAdminMode(active) {
+    isAdmin = active;
+    const btn = document.getElementById('btnAdminToggle');
+    if (active) {
+      document.body.classList.add('is-admin');
+      btn.className = 'admin-active';
+      btn.innerHTML = '🔓 Modo Admin (Bloquear)';
+      sessionStorage.setItem('di_admin_unlocked', 'true');
+    } else {
+      document.body.classList.remove('is-admin');
+      btn.className = 'admin-locked';
+      btn.innerHTML = '🔒 Modo Admin';
+      sessionStorage.removeItem('di_admin_unlocked');
+    }
+    renderDashboard();
+  }
+
+  function handleAdminButton() {
+    if (isAdmin) {
+      setAdminMode(false);
+    } else {
+      document.getElementById('loginPassword').value = '';
+      document.getElementById('loginError').style.display = 'none';
+      openModal('modalLogin');
+      setTimeout(() => document.getElementById('loginPassword').focus(), 100);
+    }
+  }
+
+  function verifyAdminLogin() {
+    const pass = document.getElementById('loginPassword').value;
+    if (btoa(pass) === state.security.passwordHash) {
+      closeModal('modalLogin');
+      setAdminMode(true);
+    } else {
+      document.getElementById('loginError').style.display = 'block';
+    }
+  }
+
+  function saveSecuritySettings() {
+    const current = document.getElementById('currentAdminPass').value;
+    const p1 = document.getElementById('newAdminPass').value;
+    const p2 = document.getElementById('confirmAdminPass').value;
+    const autoLock = document.getElementById('autoLockCheck').checked;
+    const err = document.getElementById('secError');
+
+    if (btoa(current) !== state.security.passwordHash) {
+      err.textContent = 'La clave actual es incorrecta.';
+      err.style.display = 'block';
+      return;
+    }
+
+    if (p1 || p2) {
+      if (p1.length < 4 || p1 !== p2) {
+        err.textContent = 'La nueva clave debe tener al menos 4 caracteres y coincidir.';
+        err.style.display = 'block';
+        return;
+      }
+      state.security.passwordHash = btoa(p1);
+    }
+
+    err.style.display = 'none';
+    state.security.autoLock = autoLock;
+    saveState();
+    document.getElementById('currentAdminPass').value = '';
+    document.getElementById('newAdminPass').value = '';
+    document.getElementById('confirmAdminPass').value = '';
+    closeModal('modalSecurity');
+    alert('Seguridad actualizada correctamente.');
+  }
+
+  // --- DESCARGA Y GESTIÓN DE ÍNDICE DE ICONOS ---
+  function updateIconIndexStatus() {
+    const el = document.getElementById('iconIndexStatus');
+    if (iconIndex.length > 0) {
+      el.textContent = `${iconIndex.length} iconos cargados`;
+      el.style.color = 'var(--success)';
+    } else {
+      el.textContent = 'sin cargar';
+      el.style.color = 'var(--text-muted)';
+    }
+  }
+
+  async function syncDashboardIcons() {
+    const el = document.getElementById('iconIndexStatus');
+    el.textContent = 'sincronizando...';
+    try {
+      const res = await fetch(TREE_API);
+      if (!res.ok) throw new Error('Error de red al consultar GitHub');
+      const data = await res.json();
+      const slugs = data.tree
+        .filter(item => item.path.startsWith('png/') && item.path.endsWith('.png'))
+        .map(item => item.path.replace('png/', '').replace('.png', ''));
+      iconIndex = Array.from(new Set(slugs)).sort();
+      localStorage.setItem('di_icon_index_v20', JSON.stringify(iconIndex));
+      updateIconIndexStatus();
+      renderIconSuggestions(document.getElementById('appIconInput').value);
+      alert(`Índice sincronizado: ${iconIndex.length} iconos disponibles.`);
+    } catch (e) {
+      updateIconIndexStatus();
+      alert('No se pudo descargar el índice desde GitHub. Puedes seguir usando slugs directos o importar un JSON.');
+    }
+  }
+
+  function exportIconIndex() {
+    if (iconIndex.length === 0) {
+      alert('El índice está vacío. Sincroniza primero para exportarlo.');
+      return;
+    }
+    downloadJson(iconIndex, 'dashboard_icons_index.json');
+  }
+
+  function importIconIndex(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        if (Array.isArray(parsed)) {
+          iconIndex = parsed;
+          localStorage.setItem('di_icon_index_v20', JSON.stringify(iconIndex));
+          updateIconIndexStatus();
+          alert(`Índice importado con ${iconIndex.length} iconos.`);
+        } else {
+          alert('Formato de índice JSON no válido.');
+        }
+      } catch (err) {
+        alert('Error al leer el JSON del índice.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function resolveIconHtml(iconVal) {
+    const val = (iconVal || '').trim();
+    if (!val) return '🖥️';
+    if (val.startsWith('http://') || val.startsWith('https://') || val.startsWith('data:')) {
+      return `<img src="${val}" alt="icon" onerror="this.outerHTML='🖥️'">`;
+    }
+    if (/^[a-z0-9-]+$/i.test(val)) {
+      const slug = val.toLowerCase();
+      return `<img src="${CDN_BASE}${slug}.png" alt="${slug}" onerror="this.outerHTML='🖥️'">`;
+    }
+    return val;
+  }
+
+  function updateIconPreview() {
+    const val = document.getElementById('appIconInput').value;
+    document.getElementById('appIconPreview').innerHTML = resolveIconHtml(val);
+    renderIconSuggestions(val);
+  }
+
+  function autoDetectIcon(force = false) {
+    const input = document.getElementById('appIconInput');
+    if (!force && input.value.trim() !== '') return;
+    const name = document.getElementById('appName').value.trim().toLowerCase()
+      .normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    if (!name) return;
+
+    if (iconIndex.length > 0) {
+      const exact = iconIndex.find(s => s === name);
+      const partial = iconIndex.find(s => s.includes(name) || name.includes(s));
+      if (exact || partial) {
+        input.value = exact || partial;
+        updateIconPreview();
+        return;
+      }
+    }
+    input.value = name;
+    updateIconPreview();
+  }
+
+  function renderIconSuggestions(query) {
+    const box = document.getElementById('iconSuggestions');
+    const q = (query || '').trim().toLowerCase();
+    if (!q || iconIndex.length === 0 || q.startsWith('http')) {
+      box.innerHTML = '';
+      return;
+    }
+    const matches = iconIndex.filter(s => s.includes(q)).slice(0, 12);
+    box.innerHTML = matches.map(slug => `
+      <div class="icon-chip" onclick="selectIconSlug('${slug}')">
+        <img src="${CDN_BASE}${slug}.png" alt="${slug}">
+        <span>${slug}</span>
+      </div>
+    `).join('');
+  }
+
+  function selectIconSlug(slug) {
+    document.getElementById('appIconInput').value = slug;
+    updateIconPreview();
+  }
+
+  // --- RENDERIZADO PRINCIPAL POR PANTALLAS Y DEPARTAMENTOS ---
+  function renderDashboard() {
+    const dash = document.getElementById('dashboard');
+    const search = (document.getElementById('globalSearch').value || '').toLowerCase().trim();
+    dash.innerHTML = '';
+
+    state.screens.forEach(scr => {
+      const scrDepts = state.departments.filter(d => d.screenId === scr.id);
+      const scrEl = document.createElement('div');
+      scrEl.className = 'screen-block';
+      scrEl.innerHTML = `<div class="screen-header"><span>${scr.icon} ${scr.name}</span></div>`;
+
+      let visibleDeptsCount = 0;
+
+      scrDepts.forEach(dep => {
+        const depItems = state.items.filter(i => i.deptId === dep.id && (
+          !search ||
+          i.name.toLowerCase().includes(search) ||
+          (i.desc || '').toLowerCase().includes(search) ||
+          i.url.toLowerCase().includes(search)
+        ));
+
+        if (search && depItems.length === 0) return;
+        visibleDeptsCount++;
+
+        const depEl = document.createElement('div');
+        depEl.className = 'dept-block';
+
+        const isCollapsed = search ? false : dep.collapsed;
+        const header = document.createElement('div');
+        header.className = 'dept-header';
+        header.innerHTML = `<span>🏢 ${dep.name} (${depItems.length})</span><span>${isCollapsed ? '▶' : '▼'}</span>`;
+        header.onclick = () => {
+          dep.collapsed = !dep.collapsed;
+          saveState();
+          renderDashboard();
+        };
+
+        const content = document.createElement('div');
+        content.className = `dept-content ${isCollapsed ? 'collapsed' : ''}`;
+
+        depItems.forEach(item => {
+          const proto = item.url.split('://')[0] || 'web';
+          const hasProbe = Boolean(getProbeUrl(item));
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.id = `card_${item.id}`;
+          card.innerHTML = `
+            <div class="card-header-row">
+              <a href="${item.url}" target="_blank" class="card-top">
+                <div class="card-icon-wrap">${resolveIconHtml(item.icon)}</div>
+                <div style="min-width:0;">
+                  <div class="card-title" title="${item.name}">${item.name}</div>
+                  <div class="card-badges">
+                    <span class="card-proto">${proto}</span>
+                    <span class="status-badge checking" id="status_${item.id}">
+                      <span class="dot checking"></span> ...
+                    </span>
+                  </div>
+                </div>
+              </a>
+              ${hasProbe ? `<button class="btn-recheck" onclick="checkSingleItem('${item.id}')" title="Comprobar este equipo ahora">🔄</button>` : ''}
+            </div>
+            ${item.desc ? `<div class="card-desc">${item.desc}</div>` : ''}
+            <div class="card-actions admin-only">
+              <button onclick="openAppModal('${item.id}')">✏️ Editar</button>
+              <button class="danger" onclick="deleteApp('${item.id}')">🗑️ Eliminar</button>
+            </div>
+          `;
+          content.appendChild(card);
+        });
+
+        depEl.appendChild(header);
+        depEl.appendChild(content);
+        scrEl.appendChild(depEl);
+      });
+
+      if (visibleDeptsCount === 0 && !search) {
+        scrEl.innerHTML += `<div style="padding:16px; color:var(--text-muted); font-size:0.88rem;">No hay departamentos configurados en esta pantalla.</div>`;
+      }
+
+      if (!search || visibleDeptsCount > 0) {
+        dash.appendChild(scrEl);
+      }
+    });
+
+    state.items.forEach(item => updateCardStatusUI(item.id));
+    updateStatusCounters();
+  }
+
+  function toggleAllDepts() {
+    allCollapsed = !allCollapsed;
+    state.departments.forEach(d => d.collapsed = allCollapsed);
+    saveState();
+    renderDashboard();
+  }
+
+  // --- CRUD APLICACIONES ---
+  function openAppModal(editId = null) {
+    if (!isAdmin) return;
+    document.getElementById('appError').style.display = 'none';
+    document.getElementById('iconSuggestions').innerHTML = '';
+
+    const scrSel = document.getElementById('appScreen');
+    scrSel.innerHTML = state.screens.map(s => `<option value="${s.id}">${s.icon} ${s.name}</option>`).join('');
+
+    if (editId) {
+      const item = state.items.find(i => i.id === editId);
+      document.getElementById('appModalTitle').textContent = 'Editar Aplicación';
+      document.getElementById('editAppId').value = item.id;
+      document.getElementById('appName').value = item.name;
+      scrSel.value = item.screenId;
+      updateDeptSelect(item.deptId);
+      document.getElementById('appUrl').value = item.url;
+      document.getElementById('appHealthUrl').value = item.healthUrl || '';
+      document.getElementById('appIconInput').value = item.icon || '';
+      document.getElementById('appDesc').value = item.desc || '';
+    } else {
+      document.getElementById('appModalTitle').textContent = 'Nueva Aplicación';
+      document.getElementById('editAppId').value = '';
+      document.getElementById('appName').value = '';
+      updateDeptSelect();
+      document.getElementById('appUrl').value = '';
+      document.getElementById('appHealthUrl').value = '';
+      document.getElementById('appIconInput').value = '';
+      document.getElementById('appDesc').value = '';
+    }
+    updateIconPreview();
+    openModal('modalApp');
+  }
+
+  function updateDeptSelect(selectedDeptId = null) {
+    const scrId = document.getElementById('appScreen').value;
+    const depSel = document.getElementById('appDept');
+    const deps = state.departments.filter(d => d.screenId === scrId);
+    depSel.innerHTML = deps.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+    if (selectedDeptId) depSel.value = selectedDeptId;
+  }
+
+  function saveApp() {
+    const id = document.getElementById('editAppId').value;
+    const name = document.getElementById('appName').value.trim();
+    const screenId = document.getElementById('appScreen').value;
+    const deptId = document.getElementById('appDept').value;
+    const url = document.getElementById('appUrl').value.trim();
+    const healthUrl = document.getElementById('appHealthUrl').value.trim();
+    const icon = document.getElementById('appIconInput').value.trim() || '🖥️';
+    const desc = document.getElementById('appDesc').value.trim();
+
+    const validUrl = ALLOWED_PROTOCOLS.some(p => url.toLowerCase().startsWith(p));
+    if (!name || !screenId || !deptId || !validUrl) {
+      document.getElementById('appError').style.display = 'block';
+      return;
+    }
+
+    let targetId = id;
+    if (id) {
+      const idx = state.items.findIndex(i => i.id === id);
+      state.items[idx] = { id, screenId, deptId, name, url, healthUrl, icon, desc };
+    } else {
+      targetId = 'app_' + Date.now();
+      state.items.push({ id: targetId, screenId, deptId, name, url, healthUrl, icon, desc });
+    }
+
+    saveState();
+    closeModal('modalApp');
+    renderDashboard();
+    checkSingleItem(targetId);
+  }
+
+  function deleteApp(id) {
+    if (!isAdmin) return;
+    if (confirm('¿Eliminar esta aplicación del panel?')) {
+      state.items = state.items.filter(i => i.id !== id);
+      delete statusMap[id];
+      saveState();
+      renderDashboard();
+    }
+  }
+
+  // --- CRUD PANTALLAS Y DEPARTAMENTOS ---
+  function openScreensModal() {
+    renderScreensList();
+    openModal('modalScreens');
+  }
+
+  function renderScreensList() {
+    const list = document.getElementById('screensList');
+    list.innerHTML = state.screens.map(s => `
+      <div class="list-item">
+        <span>${s.icon} ${s.name}</span>
+        ${state.screens.length > 1 ? `<button class="danger" onclick="deleteScreen('${s.id}')">Eliminar</button>` : ''}
+      </div>
+    `).join('');
+  }
+
+  function addScreen() {
+    const icon = document.getElementById('newScreenIcon').value.trim() || '🖥️';
+    const name = document.getElementById('newScreenName').value.trim();
+    if (!name) return;
+    const newId = 'scr_' + Date.now();
+    state.screens.push({ id: newId, icon, name });
+    state.departments.push({ id: 'dep_' + Date.now(), screenId: newId, name: 'General', collapsed: false });
+    document.getElementById('newScreenName').value = '';
+    saveState();
+    renderScreensList();
+    renderDashboard();
+  }
+
+  function deleteScreen(id) {
+    if (confirm('Se eliminará la pantalla y todos sus departamentos y aplicaciones. ¿Continuar?')) {
+      state.screens = state.screens.filter(s => s.id !== id);
+      state.departments = state.departments.filter(d => d.screenId !== id);
+      state.items = state.items.filter(i => i.screenId !== id);
+      saveState();
+      renderScreensList();
+      renderDashboard();
+    }
+  }
+
+  function openDeptsModal() {
+    const sel = document.getElementById('deptScreenSelect');
+    sel.innerHTML = state.screens.map(s => `<option value="${s.id}">${s.icon} ${s.name}</option>`).join('');
+    renderDeptsList();
+    openModal('modalDepts');
+  }
+
+  function renderDeptsList() {
+    const scrId = document.getElementById('deptScreenSelect').value;
+    const list = document.getElementById('deptsList');
+    const deps = state.departments.filter(d => d.screenId === scrId);
+    list.innerHTML = deps.map(d => `
+      <div class="list-item">
+        <span>🏢 ${d.name}</span>
+        <button class="danger" onclick="deleteDept('${d.id}')">Eliminar</button>
+      </div>
+    `).join('');
+  }
+
+  function addDept() {
+    const screenId = document.getElementById('deptScreenSelect').value;
+    const name = document.getElementById('newDeptName').value.trim();
+    if (!name || !screenId) return;
+    state.departments.push({ id: 'dep_' + Date.now(), screenId, name, collapsed: false });
+    document.getElementById('newDeptName').value = '';
+    saveState();
+    renderDeptsList();
+    renderDashboard();
+  }
+
+  function deleteDept(id) {
+    if (confirm('Se eliminará este departamento y sus aplicaciones. ¿Continuar?')) {
+      state.departments = state.departments.filter(d => d.id !== id);
+      state.items = state.items.filter(i => i.deptId !== id);
+      saveState();
+      renderDeptsList();
+      renderDashboard();
+    }
+  }
+
+  // --- EXPORTAR / IMPORTAR PANEL ---
+  function downloadJson(obj, filename) {
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(obj, null, 2));
+    const dl = document.createElement('a');
+    dl.setAttribute("href", dataStr);
+    dl.setAttribute("download", filename);
+    document.body.appendChild(dl);
+    dl.click();
+    dl.remove();
+  }
+
+  function exportPanel() {
+    downloadJson(state, 'panel_aplicaciones_v20.json');
+  }
+
+  function importPanel(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const imported = JSON.parse(e.target.result);
+        if (imported.screens && imported.departments && imported.items) {
+          if (!imported.security) imported.security = state.security;
+          if (!imported.pingIntervalSec) imported.pingIntervalSec = 60;
+          state = imported;
+          saveState();
+          applyAppearance();
+          renderDashboard();
+          checkAllStatuses();
+          restartAutoPingTimer();
+          alert('Panel importado correctamente.');
+        } else {
+          alert('El archivo JSON no tiene una estructura válida de pantallas/departamentos.');
+        }
+      } catch (err) {
+        alert('Error al leer el archivo JSON.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // --- MODALES ---
+  function openModal(id) {
+    if (id === 'modalSecurity') {
+      document.getElementById('autoLockCheck').checked = state.security.autoLock;
+      document.getElementById('secError').style.display = 'none';
+    }
+    document.getElementById(id).classList.add('open');
+  }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  // Inicialización
+  applyAppearance();
+  updateIconIndexStatus();
+  initSecurity();
+  checkAllStatuses();
+  restartAutoPingTimer();
+</script>
+</body>
+</html>
