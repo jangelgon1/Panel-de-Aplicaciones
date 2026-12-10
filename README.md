@@ -1,8 +1,8 @@
-![Licencia](https://img.shields.io/github/license/jangelgon1/Panel-de-Aplicaciones)
-![Versión](https://img.shields.io/badge/versión-v20-blue)
-![Dependencias](https://img.shields.io/badge/dependencias-cero-brightgreen)
-![Estado](https://img.shields.io/github/deployments/jangelgon1/Panel-de-Aplicaciones/github-pages?label=GitHub%20Pages)
-![Tamaño](https://img.shields.io/github/repo-size/jangelgon1/Panel-de-Aplicaciones)
+![Licencia](https://img.shields.io/github/license/jangelgon1/Panel-de-Aplicaciones?style=for-the-badge)
+![Versión](https://img.shields.io/badge/versión-v20-blue?style=for-the-badge)
+![Dependencias](https://img.shields.io/badge/dependencias-cero-brightgreen?style=for-the-badge)
+![Estado](https://img.shields.io/github/deployments/jangelgon1/Panel-de-Aplicaciones/github-pages?label=GitHub%20Pages?style=for-the-badge)
+![Tamaño](https://img.shields.io/github/repo-size/jangelgon1/Panel-de-Aplicaciones?style=for-the-badge)
 # DI v20 - Panel de Control de Equipos y Aplicaciones
 
 Un panel de control web ligero, autocontenido en un único archivo HTML (`panel_control_v20.html` / `index.html`), diseñado para centralizar el acceso a servidores, aplicaciones web, servicios de red y herramientas de administración organizados por **Pantallas** y **Departamentos**.
