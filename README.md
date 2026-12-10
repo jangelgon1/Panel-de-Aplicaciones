@@ -27,6 +27,18 @@ Un panel de control web ligero, autocontenido en un único archivo HTML (`panel_
 
 ---
 
+## 📸 Capturas de pantalla
+
+### Vista general
+![Vista general del panel](docs/screenshots/vista-principal.png)
+
+### Vistas y modos
+* **Modo Oscuro:** `docs/screenshots/modo-oscuro.png`
+* **Modo Claro:** `docs/screenshots/modo-claro.png`
+* **Modo Admin:** `docs/screenshots/modo-admin.png`
+
+---
+
 ## 🚀 Instalación y uso
 
 ### Uso local
