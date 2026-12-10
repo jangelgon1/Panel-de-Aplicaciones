@@ -1,3 +1,8 @@
+![Licencia](https://shields.io)
+![Versión](https://shields.io)
+![Dependencias](https://shields.io)
+![Estado](https://shields.io)
+![Tamaño](https://shields.io)
 # DI v20 - Panel de Control de Equipos y Aplicaciones
 
 Un panel de control web ligero, autocontenido en un único archivo HTML (`panel_control_v20.html` / `index.html`), diseñado para centralizar el acceso a servidores, aplicaciones web, servicios de red y herramientas de administración organizados por **Pantallas** y **Departamentos**.
