@@ -1,11 +1,11 @@
 ![Licencia](https://img.shields.io/github/license/jangelgon1/Panel-de-Aplicaciones?style=for-the-badge)
-![Versión](https://img.shields.io/badge/versión-v20-blue?style=for-the-badge)
+![Versión](https://img.shields.io/badge/versión-v21-blue?style=for-the-badge)
 ![Dependencias](https://img.shields.io/badge/dependencias-cero-brightgreen?style=for-the-badge)
 ![Estado](https://img.shields.io/github/deployments/jangelgon1/Panel-de-Aplicaciones/github-pages?label=GitHub%20Pages&style=for-the-badge)
 ![Tamaño](https://img.shields.io/github/repo-size/jangelgon1/Panel-de-Aplicaciones?style=for-the-badge)
-# DI v20 - Panel de Control de Equipos y Aplicaciones
+# DI v21 - Panel de Control de Equipos y Aplicaciones
 
-Un panel de control web ligero, autocontenido en un único archivo HTML (`panel_control_v20.html` / `index.html`), diseñado para centralizar el acceso a servidores, aplicaciones web, servicios de red y herramientas de administración organizados por **Pantallas** y **Departamentos**.
+Un panel de control web ligero, autocontenido en un único archivo HTML (`index.html`), diseñado para centralizar el acceso a servidores, aplicaciones web, servicios de red y herramientas de administración organizados por **Pantallas** y **Departamentos**.
 
 ---
 
@@ -38,9 +38,10 @@ Un panel de control web ligero, autocontenido en un único archivo HTML (`panel_
 ![Vista general del panel](docs/screenshots/vista-principal.png)
 
 ### Vistas y modos
-* **Modo Oscuro:** `docs/screenshots/modo-oscuro.png`
-* **Modo Claro:** `docs/screenshots/modo-claro.png`
-* **Modo Admin:** `docs/screenshots/modo-admin.png`
+
+| Modo Oscuro | Modo Claro | Modo Admin |
+| :---: | :---: | :---: |
+| ![Modo Oscuro](docs/screenshots/modo-oscuro.png) | ![Modo Claro](docs/screenshots/modo-claro.png) | ![Modo Admin](docs/screenshots/modo-admin.png) |
 
 ---
 
