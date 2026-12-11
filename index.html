@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DI v20 - Panel de Control de Equipos y Aplicaciones</title>
+  <title>DI v21 - Panel de Control de Equipos y Aplicaciones</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -435,7 +435,7 @@
   <!-- CABECERA -->
   <header>
     <div class="brand">
-      <div class="logo-badge">DI v20</div>
+      <div class="logo-badge">DI v21</div>
       <div>
         <h1>Panel de Control de Equipos y Aplicaciones</h1>
         <p>Pantallas, Departamentos, Dashboard Icons, Monitor Online/Offline y Modo Admin</p>
@@ -671,12 +671,14 @@
   ];
 
   // Índice de iconos descargado/cacheado
-  let iconIndex = JSON.parse(localStorage.getItem('di_icon_index_v20')) ||
+  let iconIndex = JSON.parse(localStorage.getItem('di_icon_index_v21')) ||
+                    JSON.parse(localStorage.getItem('di_icon_index_v20')) ||
                     JSON.parse(localStorage.getItem('di_icon_index_v19')) ||
                     JSON.parse(localStorage.getItem('di_icon_index_v18')) || [];
 
   // Estado principal del panel (hereda datos de versiones anteriores si existen)
-  let state = JSON.parse(localStorage.getItem('di_panel_v20')) ||
+  let state = JSON.parse(localStorage.getItem('di_panel_v21')) ||
+              JSON.parse(localStorage.getItem('di_panel_v20')) ||
               JSON.parse(localStorage.getItem('di_panel_v19')) ||
               JSON.parse(localStorage.getItem('di_panel_v18')) || {
     theme: 'dark',
@@ -728,7 +730,7 @@
   let allCollapsed = false;
 
   function saveState() {
-    localStorage.setItem('di_panel_v20', JSON.stringify(state));
+    localStorage.setItem('di_panel_v21', JSON.stringify(state));
   }
 
   // --- MONITOR DE ESTADO ONLINE / OFFLINE ---
@@ -990,7 +992,7 @@
         .filter(item => item.path.startsWith('png/') && item.path.endsWith('.png'))
         .map(item => item.path.replace('png/', '').replace('.png', ''));
       iconIndex = Array.from(new Set(slugs)).sort();
-      localStorage.setItem('di_icon_index_v20', JSON.stringify(iconIndex));
+      localStorage.setItem('di_icon_index_v21', JSON.stringify(iconIndex));
       updateIconIndexStatus();
       renderIconSuggestions(document.getElementById('appIconInput').value);
       alert(`Índice sincronizado: ${iconIndex.length} iconos disponibles.`);
@@ -1017,7 +1019,7 @@
         const parsed = JSON.parse(e.target.result);
         if (Array.isArray(parsed)) {
           iconIndex = parsed;
-          localStorage.setItem('di_icon_index_v20', JSON.stringify(iconIndex));
+          localStorage.setItem('di_icon_index_v21', JSON.stringify(iconIndex));
           updateIconIndexStatus();
           alert(`Índice importado con ${iconIndex.length} iconos.`);
         } else {
@@ -1363,7 +1365,7 @@
   }
 
   function exportPanel() {
-    downloadJson(state, 'panel_aplicaciones_v20.json');
+    downloadJson(state, 'panel_aplicaciones_v21.json');
   }
 
   function importPanel(event) {
